@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: MIT
 #
 # Kernel build script for Google Tensor GS101 (Raviole: Pixel 6/6 Pro/6a)
-# Supports Standard and KernelSU build variants
+# NusantaraPRJCT edition — supports Standard and KernelSU-Next build variants
 
 #==============================================================================
 # User configuration (environment overrides values below)
 #==============================================================================
 
 # Device config
-ZIPNAME="${ZIPNAME:-86hm}"
+ZIPNAME="${ZIPNAME:-NusantaraPRJCT}"
 DEVICE="${DEVICE:-gs101}"
 DEFCONFIG="${DEFCONFIG:-raviole_defconfig}"
 KERNEL_IMAGE="${KERNEL_IMAGE:-Image.lz4}"
@@ -21,7 +21,7 @@ TOOLCHAIN="${TOOLCHAIN:-clang}"
 # Clang source: "aosp" (Google prebuilt) or "llvm" (kernel.org slim, default)
 CLANG_SOURCE="${CLANG_SOURCE:-llvm}"
 
-# AOSP prebuilt clang (used when CLANG_SOURCE=aosp). Pinned name optional (e.g. clang-r614150)
+# AOSP prebuilt clang (used when CLANG_SOURCE=aosp). Pinned name optional (e.g. clang-r547379)
 CLANG_PREBUILT_BASE="${CLANG_PREBUILT_BASE:-https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86}"
 CLANG_PREBUILT_BRANCH="${CLANG_PREBUILT_BRANCH:-refs/heads/main-kernel}"
 CLANG_PREBUILT_NAME="${CLANG_PREBUILT_NAME:-}"
@@ -38,12 +38,13 @@ TOOLCHAIN_CACHE_DIR="${TOOLCHAIN_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/andr
 
 # AnyKernel3 (empty = auto-detection / ${KERNEL_DIR}/AnyKernel3)
 AK3_DIR="${AK3_DIR:-}"
-AK3_REPO="${AK3_REPO:-Reinazhard/AnyKernel3}"
+AK3_REPO="${AK3_REPO:-jrjmt/AnyKernel3}"
+AK3_BRANCH="${AK3_BRANCH:-a16}"
 
-# KernelSU (required for Kconfig evaluation even when KSU=0)
+# KernelSU-Next (required for Kconfig evaluation even when KSU=0)
 KSU_DIR="${KSU_DIR:-}"
-KSU_REPO="${KSU_REPO:-Reinazhard/KernelSU}"
-KSU_BRANCH="${KSU_BRANCH:-fork}"
+KSU_REPO="${KSU_REPO:-jrjmt/KernelSU-Next}"
+KSU_BRANCH="${KSU_BRANCH:-dev}"
 
 # Utility overrides (auto-detected locally before download)
 MKDTIMG="${MKDTIMG:-}"
@@ -89,8 +90,6 @@ format_duration() {
 }
 
 http_get() {
-    # Upstream (android.googlesource.com) returns transient 503/429 on cold/first hit.
-    # Retry with backoff so a flaky response does not abort the build.
     local url="$1" attempt=1 delay=3
     while [ "${attempt}" -le 3 ]; do
         if curl -fsSL --connect-timeout 5 --max-time 60 "${url}" 2>/dev/null; then
@@ -152,7 +151,7 @@ KSU_DIR="${KSU_DIR:-${KERNEL_DIR}/KernelSU}"
 [ ! -d "${KSU_DIR}" ] && [ -d "${SCRIPT_DIR}/../KernelSU" ] && KSU_DIR="${SCRIPT_DIR}/../KernelSU"
 
 # Toolchain sources
-MKDTIMG_URL="https://raw.githubusercontent.com/Reinazhard/scripts/refs/heads/main/utility/mkdtimg"
+MKDTIMG_URL="https://raw.githubusercontent.com/jrjmt/scripts/refs/heads/main/utility/mkdtimg"
 MKDTIMG_FLAGS="--page_size=4096 --id=/:board_id --rev=/:board_rev"
 GCC_REPO="guacamole-sickness%2Fgs-infra%2Fgcc"
 LLVM_BASE_URL="https://www.kernel.org/pub/tools/llvm/files"
@@ -195,7 +194,6 @@ AK3_IMAGE="${AK3_DIR}/${KERNEL_IMAGE}"
 AK3_DTB="${AK3_DIR}/dtb"
 AK3_DTBO="${AK3_DIR}/dtbo.img"
 BUILD_DURATION=0
-# Default so the EXIT trap can report a failure before setup_environment assigns it
 KERNEL_BUILD_NUM="${KERNEL_BUILD_NUM:-1}"
 
 #==============================================================================
@@ -440,9 +438,6 @@ fetch_gcc_toolchain() {
     msg "GCC toolchain installed: ${gcc_dir}"
 }
 
-# Latest clang-rNNNNNN dir in the prebuilt branch.
-# Primary: gitiles directory listing. Fallback: git protocol (blobless partial clone,
-# ~1.3MB) because gitiles web is rate-limited/503 far more often than git-upload-pack.
 discover_aosp_clang_name() {
     local name=""
 
@@ -625,8 +620,8 @@ setup_environment() {
             AK3_DIR="${SCRIPT_DIR}/../AnyKernel3"
             msg "Using AnyKernel3 from: ${AK3_DIR}"
         else
-            msg "Cloning AnyKernel3 from ${AK3_REPO}..."
-            git clone "https://github.com/${AK3_REPO}.git" --single-branch --depth 1 "${AK3_DIR}" 2>/dev/null || \
+            msg "Cloning AnyKernel3 from ${AK3_REPO} (branch: ${AK3_BRANCH})..."
+            git clone "https://github.com/${AK3_REPO}.git" -b "${AK3_BRANCH}" --single-branch --depth 1 "${AK3_DIR}" 2>/dev/null || \
                 warn "Failed to clone AnyKernel3 (offline?). Flashable zip packaging will be skipped."
         fi
     fi
@@ -634,19 +629,24 @@ setup_environment() {
     AK3_DTB="${AK3_DIR}/dtb"
     AK3_DTBO="${AK3_DIR}/dtbo.img"
 
-    # KernelSU setup (required for Kconfig evaluation even when KSU=0)
+    # KernelSU-Next setup (required for Kconfig evaluation even when KSU=0)
     if [ ! -d "${KSU_DIR}" ]; then
         if [ -d "${SCRIPT_DIR}/../KernelSU" ]; then
             KSU_DIR="${SCRIPT_DIR}/../KernelSU"
-            msg "Using KernelSU from: ${KSU_DIR}"
+            msg "Using KernelSU-Next from: ${KSU_DIR}"
         else
-            msg "Cloning KernelSU from ${KSU_REPO}..."
+            msg "Cloning KernelSU-Next from ${KSU_REPO} (branch: ${KSU_BRANCH})..."
             git clone "https://github.com/${KSU_REPO}.git" -b "${KSU_BRANCH}" --single-branch --depth 1 "${KSU_DIR}" || \
-                err "KernelSU not found at ${KSU_DIR} and could not be cloned (offline?). Set KSU_DIR."
+                err "KernelSU-Next not found at ${KSU_DIR} and could not be cloned (offline?). Set KSU_DIR."
         fi
     fi
     if [ "${KSU_DIR}" != "${KERNEL_DIR}/KernelSU" ] && [ ! -e "${KERNEL_DIR}/KernelSU" ]; then
         ln -sfn "${KSU_DIR}" "${KERNEL_DIR}/KernelSU"
+    fi
+    # Ensure drivers/kernelsu symlink exists for KernelSU-Next Kconfig/Makefile
+    if [ -d "${KERNEL_DIR}/KernelSU/kernel" ] && [ ! -e "${KERNEL_DIR}/drivers/kernelsu" ]; then
+        ln -sfn ../KernelSU/kernel "${KERNEL_DIR}/drivers/kernelsu"
+        msg "Linked drivers/kernelsu -> ../KernelSU/kernel"
     fi
 
     export ARCH="arm64"
@@ -766,7 +766,8 @@ on_exit() {
 
 compute_localversion() {
     local variant="$1" lv=""
-    [ "${variant}" = "KernelSU" ] && lv="-ybrt"
+    # Leave empty on RELEASE builds so CONFIG_LOCALVERSION="-NusantaraPRJCT"
+    # from patch 9004 / raviole_defconfig is preserved without overriding it.
     [ "${IS_RELEASE}" = "0" ] && lv="${lv}-b${KERNEL_BUILD_NUM}"
     echo "${lv}"
 }
@@ -786,10 +787,16 @@ make_kernel() {
             ;;
     esac
 
-    make ${make_args} \
-        "LOCALVERSION=${LOCALVERSION}" \
-        "KBUILD_BUILD_VERSION=${KERNEL_BUILD_NUM}" \
-        "$@"
+    if [ -n "${LOCALVERSION:-}" ]; then
+        make ${make_args} \
+            "LOCALVERSION=${LOCALVERSION}" \
+            "KBUILD_BUILD_VERSION=${KERNEL_BUILD_NUM}" \
+            "$@"
+    else
+        make ${make_args} \
+            "KBUILD_BUILD_VERSION=${KERNEL_BUILD_NUM}" \
+            "$@"
+    fi
 }
 
 configure_kernel() {
@@ -808,8 +815,8 @@ configure_kernel() {
     make_kernel "${DEFCONFIG}" >/dev/null || err "Failed to generate ${DEFCONFIG}"
 
     if [ "${variant}" = "KernelSU" ]; then
-        msg "Enabling KernelSU features..."
-        scripts/config --file "${config_file}" -e KSU || err "Failed to enable KernelSU features"
+        msg "Enabling KernelSU-Next features..."
+        scripts/config --file "${config_file}" -e KSU || err "Failed to enable KernelSU-Next features"
     fi
 
     if [ "${TOOLCHAIN}" = "clang" ] && [ "${IS_RELEASE}" = "1" ]; then
@@ -963,7 +970,7 @@ build_variant() {
     msg "========================================"
 
     LOCALVERSION=$(compute_localversion "${variant}")
-    msg "LOCALVERSION: ${LOCALVERSION}"
+    msg "LOCALVERSION override: ${LOCALVERSION:-<from defconfig>}"
 
     local zip_suffix=""
     [ "${is_ksu}" = "1" ] && zip_suffix="ksu-"
@@ -1072,7 +1079,7 @@ handle_args() {
                 ;;
             --help|-h)
                 cat << EOF
-Raviole Kernel Build System
+Raviole Kernel Build System (NusantaraPRJCT)
 
 Usage: $0 [OPTIONS]
 
@@ -1089,7 +1096,7 @@ Environment variables:
   CLANG_TOOLCHAIN_DIR Explicit path to Clang toolchain
   GCC_TOOLCHAIN_DIR   Explicit path to GCC toolchain
   CROSS_COMPILE       Prefix for GCC (e.g. aarch64-linux-gnu-)
-  KSU                 Build KernelSU variant (0 or 1)
+  KSU                 Build KernelSU-Next variant (0 or 1)
   CLEAN               Clean before build (0 or 1)
   BUMP                Increment build number (0 or 1, default: 1)
   SIGN                Sign flashable zip (0 or 1)
@@ -1113,9 +1120,9 @@ main() {
 
     msg "========================================"
     [ "${IS_RELEASE}" = "1" ] && msg "  RELEASE BUILD MODE"
-    msg "  Raviole Kernel Build System"
+    msg "  Raviole Kernel Build System (NusantaraPRJCT)"
     if [ "${KSU}" = "1" ]; then
-        msg "  KernelSU Variant"
+        msg "  KernelSU-Next Variant"
     else
         msg "  Standard Variant"
     fi
