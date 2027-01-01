@@ -649,7 +649,7 @@ setup_environment() {
         msg "Linked drivers/kernelsu -> ../KernelSU/kernel"
 
         # Allow built-in KernelSU-Next when CONFIG_INTEGRATE_MODULES=y disables CONFIG_MODULES
-        sed -i '/depends on.*MODULES/d; /select KPROBES/d' "${KERNEL_DIR}/KernelSU/kernel/Kconfig"
+        sed -i '/depends on.*MODULES/d; /depends on.*KPROBES/d; /select KPROBES/d' "${KERNEL_DIR}/KernelSU/kernel/Kconfig"
 
         grep -q 'drivers/kernelsu/Kconfig' "${KERNEL_DIR}/drivers/Kconfig" || \
             sed -i '/^endmenu$/i source "drivers/kernelsu/Kconfig"' "${KERNEL_DIR}/drivers/Kconfig"
@@ -852,6 +852,8 @@ configure_kernel() {
            ! grep -q '^CONFIG_FTRACE_SYSCALLS=y' "${config_file}" || \
            ! grep -q '^CONFIG_TRACEPOINTS=y' "${config_file}" || \
            grep -q '^CONFIG_ANDROID_ONLY_VH_TRACING=y' "${config_file}"; then
+            echo "=== DEBUG: Isi KernelSU/kernel/Kconfig ==="
+            cat "${KERNEL_DIR}/KernelSU/kernel/Kconfig" || true
             echo "=== DEBUG: Dependency KSU & Tracepoints di .config ==="
             grep -E '^#? ?CONFIG_(KSU|KPROBES|EXT4_FS|MODULES|KALLSYMS|FTRACE|TRACING|EVENT_TRACING|TRACEPOINTS|FTRACE_SYSCALLS|HAVE_SYSCALL_TRACEPOINTS|ANDROID_ONLY_VH_TRACING)' "${config_file}" || true
             err "Required KSU/TRACEPOINTS config missing or ANDROID_ONLY_VH_TRACING still enabled!"
