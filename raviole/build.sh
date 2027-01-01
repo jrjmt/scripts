@@ -820,13 +820,14 @@ configure_kernel() {
     make_kernel "${DEFCONFIG}" >/dev/null || err "Failed to generate ${DEFCONFIG}"
 
     if [ "${variant}" = "KernelSU" ]; then
-        msg "Enabling KernelSU-Next features..."
+        msg "Enabling KernelSU-Next & tracing features..."
         scripts/config --file "${config_file}" \
             -d CONFIG_INTEGRATE_MODULES \
             -e CONFIG_MODULES \
             -e CONFIG_KALLSYMS \
             -e CONFIG_FTRACE \
             -e CONFIG_TRACING \
+            -e CONFIG_EVENT_TRACING \
             -e CONFIG_TRACEPOINTS \
             -e CONFIG_FTRACE_SYSCALLS \
             -e CONFIG_KPROBES \
@@ -846,12 +847,14 @@ configure_kernel() {
     make_kernel olddefconfig >/dev/null || err "Failed to finalize configuration"
 
     if [ "${variant}" = "KernelSU" ]; then
-        if ! grep -q '^CONFIG_KSU=y' "${config_file}" || ! grep -q '^CONFIG_FTRACE_SYSCALLS=y' "${config_file}"; then
+        if ! grep -q '^CONFIG_KSU=y' "${config_file}" || \
+           ! grep -q '^CONFIG_FTRACE_SYSCALLS=y' "${config_file}" || \
+           ! grep -q '^CONFIG_TRACEPOINTS=y' "${config_file}"; then
             echo "=== DEBUG: Dependency KSU & Tracepoints di .config ==="
-            grep -E '^#? ?CONFIG_(KSU|KPROBES|EXT4_FS|MODULES|KALLSYMS|FTRACE|TRACING|TRACEPOINTS|FTRACE_SYSCALLS|HAVE_SYSCALL_TRACEPOINTS)' "${config_file}" || true
-            err "CONFIG_KSU=y or CONFIG_FTRACE_SYSCALLS=y dropped after olddefconfig!"
+            grep -E '^#? ?CONFIG_(KSU|KPROBES|EXT4_FS|MODULES|KALLSYMS|FTRACE|TRACING|EVENT_TRACING|TRACEPOINTS|FTRACE_SYSCALLS|HAVE_SYSCALL_TRACEPOINTS)' "${config_file}" || true
+            err "Required KSU/TRACEPOINTS config missing after olddefconfig!"
         fi
-        msg "Verified: CONFIG_KSU=y and CONFIG_FTRACE_SYSCALLS=y are enabled"
+        msg "Verified: CONFIG_KSU=y, CONFIG_FTRACE_SYSCALLS=y, CONFIG_TRACEPOINTS=y"
     fi
 
     echo "${variant}" > "${variant_file}"
