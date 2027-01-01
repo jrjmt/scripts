@@ -821,7 +821,11 @@ configure_kernel() {
 
     if [ "${variant}" = "KernelSU" ]; then
         msg "Enabling KernelSU-Next features..."
-        scripts/config --file "${config_file}" -e KSU || err "Failed to enable KernelSU-Next features"
+        scripts/config --file "${config_file}" \
+            -e CONFIG_MODULES \
+            -e CONFIG_KPROBES \
+            -e CONFIG_EXT4_FS \
+            -e CONFIG_KSU || err "Failed to enable KernelSU-Next features"
     fi
 
     if [ "${TOOLCHAIN}" = "clang" ] && [ "${IS_RELEASE}" = "1" ]; then
