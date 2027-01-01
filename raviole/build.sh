@@ -823,6 +823,7 @@ configure_kernel() {
         msg "Enabling KernelSU-Next & tracing features..."
         scripts/config --file "${config_file}" \
             -d CONFIG_INTEGRATE_MODULES \
+            -d CONFIG_ANDROID_ONLY_VH_TRACING \
             -e CONFIG_MODULES \
             -e CONFIG_KALLSYMS \
             -e CONFIG_FTRACE \
@@ -849,12 +850,13 @@ configure_kernel() {
     if [ "${variant}" = "KernelSU" ]; then
         if ! grep -q '^CONFIG_KSU=y' "${config_file}" || \
            ! grep -q '^CONFIG_FTRACE_SYSCALLS=y' "${config_file}" || \
-           ! grep -q '^CONFIG_TRACEPOINTS=y' "${config_file}"; then
+           ! grep -q '^CONFIG_TRACEPOINTS=y' "${config_file}" || \
+           grep -q '^CONFIG_ANDROID_ONLY_VH_TRACING=y' "${config_file}"; then
             echo "=== DEBUG: Dependency KSU & Tracepoints di .config ==="
-            grep -E '^#? ?CONFIG_(KSU|KPROBES|EXT4_FS|MODULES|KALLSYMS|FTRACE|TRACING|EVENT_TRACING|TRACEPOINTS|FTRACE_SYSCALLS|HAVE_SYSCALL_TRACEPOINTS)' "${config_file}" || true
-            err "Required KSU/TRACEPOINTS config missing after olddefconfig!"
+            grep -E '^#? ?CONFIG_(KSU|KPROBES|EXT4_FS|MODULES|KALLSYMS|FTRACE|TRACING|EVENT_TRACING|TRACEPOINTS|FTRACE_SYSCALLS|HAVE_SYSCALL_TRACEPOINTS|ANDROID_ONLY_VH_TRACING)' "${config_file}" || true
+            err "Required KSU/TRACEPOINTS config missing or ANDROID_ONLY_VH_TRACING still enabled!"
         fi
-        msg "Verified: CONFIG_KSU=y, CONFIG_FTRACE_SYSCALLS=y, CONFIG_TRACEPOINTS=y"
+        msg "Verified: CONFIG_KSU=y, CONFIG_FTRACE_SYSCALLS=y, CONFIG_TRACEPOINTS=y, ANDROID_ONLY_VH_TRACING disabled"
     fi
 
     echo "${variant}" > "${variant_file}"
