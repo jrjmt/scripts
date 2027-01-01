@@ -822,7 +822,6 @@ configure_kernel() {
     if [ "${variant}" = "KernelSU" ]; then
         msg "Enabling KernelSU-Next & tracing features..."
         scripts/config --file "${config_file}" \
-            -d CONFIG_INTEGRATE_MODULES \
             -d CONFIG_ANDROID_ONLY_VH_TRACING \
             -e CONFIG_MODULES \
             -e CONFIG_KALLSYMS \
@@ -833,9 +832,6 @@ configure_kernel() {
             -e CONFIG_FTRACE_SYSCALLS \
             -e CONFIG_KPROBES \
             -e CONFIG_EXT4_FS \
-            -e CONFIG_TOUCHSCREEN_TBN \
-            -e CONFIG_TOUCHSCREEN_OFFLOAD \
-            -e CONFIG_GOOG_TOUCH_INTERFACE \
             -e CONFIG_KSU || err "Failed to enable KernelSU-Next features"
     fi
 
