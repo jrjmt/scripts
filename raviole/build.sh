@@ -823,6 +823,7 @@ configure_kernel() {
         msg "Enabling KernelSU-Next features..."
         scripts/config --file "${config_file}" \
             -e CONFIG_MODULES \
+            -e CONFIG_KALLSYMS \
             -e CONFIG_KPROBES \
             -e CONFIG_EXT4_FS \
             -e CONFIG_KSU || err "Failed to enable KernelSU-Next features"
@@ -841,12 +842,8 @@ configure_kernel() {
 
     if [ "${variant}" = "KernelSU" ]; then
         if ! grep -q '^CONFIG_KSU=y' "${config_file}"; then
-            echo "=== DEBUG: drivers/Kconfig ==="
-            grep -n 'kernelsu' "${KERNEL_DIR}/drivers/Kconfig" || echo "TIDAK ADA di drivers/Kconfig!"
-            echo "=== DEBUG: drivers/kernelsu/Kconfig ==="
-            cat "${KERNEL_DIR}/drivers/kernelsu/Kconfig" 2>/dev/null || echo "TIDAK ADA file drivers/kernelsu/Kconfig!"
-            echo "=== DEBUG: KSU di .config ==="
-            grep -i 'KSU' "${config_file}" || echo "TIDAK ADA KSU di .config!"
+            echo "=== DEBUG: Dependency KSU di .config ==="
+            grep -E '^#? ?CONFIG_(KSU|KPROBES|HAVE_KPROBES|EXT4_FS|MODULES|KALLSYMS|TRACEPOINTS|CFI_CLANG)' "${config_file}" || true
             err "CONFIG_KSU=y dropped after olddefconfig!"
         fi
         msg "Verified: CONFIG_KSU=y is enabled in ${config_file}"
