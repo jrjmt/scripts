@@ -643,10 +643,15 @@ setup_environment() {
     if [ "${KSU_DIR}" != "${KERNEL_DIR}/KernelSU" ] && [ ! -e "${KERNEL_DIR}/KernelSU" ]; then
         ln -sfn "${KSU_DIR}" "${KERNEL_DIR}/KernelSU"
     fi
-    # Ensure drivers/kernelsu symlink exists for KernelSU-Next Kconfig/Makefile
-    if [ -d "${KERNEL_DIR}/KernelSU/kernel" ] && [ ! -e "${KERNEL_DIR}/drivers/kernelsu" ]; then
+    # Ensure drivers/kernelsu symlink, Kconfig source, and Makefile entry exist
+    if [ -d "${KERNEL_DIR}/KernelSU/kernel" ]; then
         ln -sfn ../KernelSU/kernel "${KERNEL_DIR}/drivers/kernelsu"
         msg "Linked drivers/kernelsu -> ../KernelSU/kernel"
+
+        grep -q 'drivers/kernelsu/Kconfig' "${KERNEL_DIR}/drivers/Kconfig" || \
+            sed -i '/^endmenu$/i source "drivers/kernelsu/Kconfig"' "${KERNEL_DIR}/drivers/Kconfig"
+        grep -q 'kernelsu/' "${KERNEL_DIR}/drivers/Makefile" || \
+            echo 'obj-$(CONFIG_KSU) += kernelsu/' >> "${KERNEL_DIR}/drivers/Makefile"
     fi
 
     export ARCH="arm64"
@@ -829,6 +834,13 @@ configure_kernel() {
     fi
 
     make_kernel olddefconfig >/dev/null || err "Failed to finalize configuration"
+
+    if [ "${variant}" = "KernelSU" ]; then
+        grep -q '^CONFIG_KSU=y' "${config_file}" || \
+            err "CONFIG_KSU=y dropped after olddefconfig! Cek drivers/Kconfig & drivers/kernelsu/Kconfig"
+        msg "Verified: CONFIG_KSU=y is enabled in ${config_file}"
+    fi
+
     echo "${variant}" > "${variant_file}"
     msg "Configuration complete"
 }
