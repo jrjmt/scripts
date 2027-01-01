@@ -648,6 +648,9 @@ setup_environment() {
         ln -sfn ../KernelSU/kernel "${KERNEL_DIR}/drivers/kernelsu"
         msg "Linked drivers/kernelsu -> ../KernelSU/kernel"
 
+        # Allow built-in KernelSU-Next when CONFIG_INTEGRATE_MODULES=y disables CONFIG_MODULES
+        sed -i '/depends on.*MODULES/d; /select KPROBES/d' "${KERNEL_DIR}/KernelSU/kernel/Kconfig"
+
         grep -q 'drivers/kernelsu/Kconfig' "${KERNEL_DIR}/drivers/Kconfig" || \
             sed -i '/^endmenu$/i source "drivers/kernelsu/Kconfig"' "${KERNEL_DIR}/drivers/Kconfig"
         grep -q 'kernelsu/' "${KERNEL_DIR}/drivers/Makefile" || \
@@ -823,14 +826,12 @@ configure_kernel() {
         msg "Enabling KernelSU-Next & tracing features..."
         scripts/config --file "${config_file}" \
             -d CONFIG_ANDROID_ONLY_VH_TRACING \
-            -e CONFIG_MODULES \
             -e CONFIG_KALLSYMS \
             -e CONFIG_FTRACE \
             -e CONFIG_TRACING \
             -e CONFIG_EVENT_TRACING \
             -e CONFIG_TRACEPOINTS \
             -e CONFIG_FTRACE_SYSCALLS \
-            -e CONFIG_KPROBES \
             -e CONFIG_EXT4_FS \
             -e CONFIG_KSU || err "Failed to enable KernelSU-Next features"
     fi
