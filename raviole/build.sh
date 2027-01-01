@@ -836,8 +836,15 @@ configure_kernel() {
     make_kernel olddefconfig >/dev/null || err "Failed to finalize configuration"
 
     if [ "${variant}" = "KernelSU" ]; then
-        grep -q '^CONFIG_KSU=y' "${config_file}" || \
-            err "CONFIG_KSU=y dropped after olddefconfig! Cek drivers/Kconfig & drivers/kernelsu/Kconfig"
+        if ! grep -q '^CONFIG_KSU=y' "${config_file}"; then
+            echo "=== DEBUG: drivers/Kconfig ==="
+            grep -n 'kernelsu' "${KERNEL_DIR}/drivers/Kconfig" || echo "TIDAK ADA di drivers/Kconfig!"
+            echo "=== DEBUG: drivers/kernelsu/Kconfig ==="
+            cat "${KERNEL_DIR}/drivers/kernelsu/Kconfig" 2>/dev/null || echo "TIDAK ADA file drivers/kernelsu/Kconfig!"
+            echo "=== DEBUG: KSU di .config ==="
+            grep -i 'KSU' "${config_file}" || echo "TIDAK ADA KSU di .config!"
+            err "CONFIG_KSU=y dropped after olddefconfig!"
+        fi
         msg "Verified: CONFIG_KSU=y is enabled in ${config_file}"
     fi
 
