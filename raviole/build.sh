@@ -825,6 +825,8 @@ configure_kernel() {
             -d CONFIG_INTEGRATE_MODULES \
             -e CONFIG_MODULES \
             -e CONFIG_KALLSYMS \
+            -e CONFIG_FTRACE \
+            -e CONFIG_TRACING \
             -e CONFIG_TRACEPOINTS \
             -e CONFIG_FTRACE_SYSCALLS \
             -e CONFIG_KPROBES \
@@ -844,14 +846,12 @@ configure_kernel() {
     make_kernel olddefconfig >/dev/null || err "Failed to finalize configuration"
 
     if [ "${variant}" = "KernelSU" ]; then
-        if ! grep -q '^CONFIG_KSU=y' "${config_file}"; then
-            echo "=== DEBUG: Dependency KSU di .config ==="
-            grep -E '^#? ?CONFIG_(KSU|KPROBES|HAVE_KPROBES|EXT4_FS|MODULES|INTEGRATE_MODULES|KALLSYMS|TRACEPOINTS|FTRACE_SYSCALLS|CFI_CLANG)' "${config_file}" || true
-            echo "=== DEBUG: Kconfig MODULES/KPROBES ==="
-            grep -n -A 8 '^config KPROBES$' "${KERNEL_DIR}/arch/arm64/Kconfig" "${KERNEL_DIR}/kernel/Kconfig.kprobes" 2>/dev/null || true
-            err "CONFIG_KSU=y dropped after olddefconfig!"
+        if ! grep -q '^CONFIG_KSU=y' "${config_file}" || ! grep -q '^CONFIG_FTRACE_SYSCALLS=y' "${config_file}"; then
+            echo "=== DEBUG: Dependency KSU & Tracepoints di .config ==="
+            grep -E '^#? ?CONFIG_(KSU|KPROBES|EXT4_FS|MODULES|KALLSYMS|FTRACE|TRACING|TRACEPOINTS|FTRACE_SYSCALLS|HAVE_SYSCALL_TRACEPOINTS)' "${config_file}" || true
+            err "CONFIG_KSU=y or CONFIG_FTRACE_SYSCALLS=y dropped after olddefconfig!"
         fi
-        msg "Verified: CONFIG_KSU=y is enabled in ${config_file}"
+        msg "Verified: CONFIG_KSU=y and CONFIG_FTRACE_SYSCALLS=y are enabled"
     fi
 
     echo "${variant}" > "${variant_file}"
