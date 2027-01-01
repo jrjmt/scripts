@@ -822,6 +822,7 @@ configure_kernel() {
     if [ "${variant}" = "KernelSU" ]; then
         msg "Enabling KernelSU-Next features..."
         scripts/config --file "${config_file}" \
+            -d CONFIG_INTEGRATE_MODULES \
             -e CONFIG_MODULES \
             -e CONFIG_KALLSYMS \
             -e CONFIG_KPROBES \
@@ -843,7 +844,9 @@ configure_kernel() {
     if [ "${variant}" = "KernelSU" ]; then
         if ! grep -q '^CONFIG_KSU=y' "${config_file}"; then
             echo "=== DEBUG: Dependency KSU di .config ==="
-            grep -E '^#? ?CONFIG_(KSU|KPROBES|HAVE_KPROBES|EXT4_FS|MODULES|KALLSYMS|TRACEPOINTS|CFI_CLANG)' "${config_file}" || true
+            grep -E '^#? ?CONFIG_(KSU|KPROBES|HAVE_KPROBES|EXT4_FS|MODULES|INTEGRATE_MODULES|KALLSYMS|TRACEPOINTS|CFI_CLANG)' "${config_file}" || true
+            echo "=== DEBUG: Kconfig MODULES/KPROBES ==="
+            grep -n -A 8 '^config KPROBES$' "${KERNEL_DIR}/arch/arm64/Kconfig" "${KERNEL_DIR}/kernel/Kconfig.kprobes" 2>/dev/null || true
             err "CONFIG_KSU=y dropped after olddefconfig!"
         fi
         msg "Verified: CONFIG_KSU=y is enabled in ${config_file}"
