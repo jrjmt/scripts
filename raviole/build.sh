@@ -833,6 +833,9 @@ configure_kernel() {
             -e CONFIG_FTRACE_SYSCALLS \
             -e CONFIG_KPROBES \
             -e CONFIG_EXT4_FS \
+            -e CONFIG_TOUCHSCREEN_TBN \
+            -e CONFIG_TOUCHSCREEN_OFFLOAD \
+            -e CONFIG_GOOG_TOUCH_INTERFACE \
             -e CONFIG_KSU || err "Failed to enable KernelSU-Next features"
     fi
 
